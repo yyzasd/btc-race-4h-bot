@@ -108,6 +108,8 @@ class Bot:
                 self.rejected += 1
                 if kind == "core-buy":
                     self.mode = "flat"
+                elif kind == "core-scale":
+                    pass  # still long, still half in: retry the scale-up
                 elif kind == "core-sell":
                     self.mode = "long"  # still holding: retry the exit
                 elif kind == "scalp-buy":
@@ -121,6 +123,13 @@ class Bot:
                 self.mode = "long"
                 self.stage = info["stage"]
                 self.peak = info["entry_close"]
+            elif kind == "core-scale":
+                # Still long; only the stage advances, and the peak never
+                # moves down to the scale-up price.
+                self.mode = "long"
+                self.stage = 2
+                if info["entry_close"] > self.peak:
+                    self.peak = info["entry_close"]
             elif kind == "core-sell":
                 self.mode = "flat"
                 self.stage = 0
@@ -242,7 +251,7 @@ class Bot:
             order = self._buy(
                 state,
                 min(state.cash * 90 // 100, room),
-                "core-buy",
+                "core-scale",
                 {"stage": 2, "entry_close": close},
             )
             if order is not None:
